@@ -1,0 +1,15 @@
+
+Use Case:
+A bank wants to build an Agentic AI chatbot for their customers. The architecture includes 5 AI agents build using LangGraph: Coordinator agent, Accounts agent, Transaction agent Enquiry agent & MiscellaneousService agent.
+Coordinator agent: It receives user's prompt and then depending upon the user's requirement, it forwards the request to respective agent.
+Accounts agent: It helps customer to retrieve account related information like account details by id, account balance etc.
+Transaction agent: It helps customer to retrieve last few transaction details.
+Enquiry agent: It helps customer to give answers of general bank related queries like "Bank working hours" etc.
+MiscellaneousService agent: It helps customer to provide other banking services like chequebook issue, FD opening etc.
+
+Accounts agent uses local database to find user's account related information.
+Transaction agent uses local database to find user's account related information.
+Enquiry agent uses knowledge base and using RAG techniques, it answer's user queries.
+MiscellaneousService agent uses MCP server to provide miscellaneous services to customers.
+
+We need to add production ready features like guardrails, NFRs, trust boundaries, stateful agent architecture, checkpointing, threads; interrupts; retries; idempotency; Timeouts; retry policies; fallbacks; rate limits/backpressure.
