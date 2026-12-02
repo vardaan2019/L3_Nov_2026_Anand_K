@@ -1,4 +1,4 @@
-from langchain_core.agents import AgentMiddleware
+from langchain.agents.middleware import AgentMiddleware
 from dataclasses import dataclass
 import re
 

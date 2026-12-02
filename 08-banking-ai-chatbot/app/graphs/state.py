@@ -1,24 +1,41 @@
 
-# state.py
-
-from typing import Annotated, TypedDict, Optional
+from typing import Annotated, TypedDict, Optional, Literal, Any
 from langchain_core.messages import AnyMessage, BaseMessage
-from langgraph.graph.message import add_messages
+from langgraph.graph import add_messages
 
-class BankingState(TypedDict, total=False):
+
+class BankingState(TypedDict):
 
     # Conversation
-    messages: list[BaseMessage]
+    messages: list[BaseMessage, add_messages]
 
-    # Identity
+    # Trusted identity context, populated by API middleware
     customer_id: str
+    auth_scopes: list[str]
     session_id: str
 
     # Workflow information
+    intent: Literal[
+        "ACCOUNT",
+        "TRANSACTION",
+        "SERVICE",
+        "UNKNOWN"
+    ]
+
     selected_agent: str
 
     # Execution
     tool_result: Optional[dict]
-
-    execution_status: str
     response: Optional[str]
+
+    # Reliability
+    retry_count: int
+    error_code: Optional[str]
+    execution_status: str
+
+    # Human approval
+    approval_required: bool
+    approval_status: str
+
+    # Security
+    security_flags: list[str]

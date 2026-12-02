@@ -2,15 +2,29 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 import json
 from contextlib import asynccontextmanager
-
+from app.graphs.workflow import build_banking_graph
+from langgraph.checkpoint.memory import MemorySaver
 from fastapi.middleware.cors import CORSMiddleware
 
+banking_graph = None
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Initializing the banking graph...")
+    checkpointer = MemorySaver()
+    global banking_graph
+    banking_graph = build_banking_graph(checkpointer=checkpointer)
+    
+    print("Banking graph initialized.")
 
-app = FastAPI(title="Banking Chatbot Application")
+    yield
+
+    print("Cleaning up resources...")
+
+app = FastAPI(title="Banking Chatbot Application", lifespan=lifespan)
 
 
 class ChatRequest(BaseModel):
@@ -30,7 +44,37 @@ async def chatbot(request: ChatRequest):
 
     print(f'/chatbot called - request: {request}')
 
-    return {"response": "Thanks for contacting banking chatbot"}
+    config = {
+        "configurable": {
+            "thread_id": request.user_context["user_id"],
+            "user_id": request.user_context["user_id"],
+        }
+    }
+
+    state = {
+        "messages": [
+            SystemMessage(
+                content=f""""
+                You are a helpful customer support assistant for a banking application.
+                The current customer ID is {request.user_context["customer_id"]}.
+                Use this customer ID when answering customer related questions.
+                Don't ask user for their customer ID, as it is already provided in the context.
+                """
+            ),
+            HumanMessage(content=request.message)
+        ]
+    }
+
+    result = await banking_graph.ainvoke( {
+            "messages": state["messages"]
+        }, config=config
+    )
+    print(f'/chatbot called - result: {result}')
+    #print(f'result.response {result['response']}')
+    if 'response' not in result:
+        return {"response": result['messages'][-1].content, "execution_status": result.get('execution_status', "UNKNOWN")}
+    else:
+        return {"response": result['response'], "execution_status": result.get('execution_status', "UNKNOWN")}
     
 
 # py -m uvicorn app.main:app --reload --port 9000

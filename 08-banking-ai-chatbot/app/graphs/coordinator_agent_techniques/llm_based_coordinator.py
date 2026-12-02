@@ -10,8 +10,6 @@ llm = ChatOllama(model="llama3.2")
 class RoutingDecision(BaseModel):
     agent: Literal[
         "accounts",
-        "transactions",
-        "services",
         "fallback"
     ] = Field(description="Agent best suited for the request")
 
@@ -24,8 +22,7 @@ router_llm = llm.with_structured_output(RoutingDecision)
 
 def llm_based_coordinator(state):
 
-    user_query = state["messages"][-1]['content'].content.lower()
-
+    user_query = state["messages"][-1].content.lower()
 
     prompt = f"""
     You are an intelligent coordinator.
@@ -33,23 +30,24 @@ def llm_based_coordinator(state):
     Available agents:
 
     1. accounts: Account details, balance enquiry.
-    2. services: Cheque book issue, FD opening.
-    3. fallback: If no matching agent found.
+    2. fallback: If no matching agent found.
 
-    User request:
+    User prompt:
     {user_query}
 
-    Note: if user asks for account details then select accounts agent only.
+    Note: if you are asked for account details then select accounts agent only.
+    All other requests of users should be routed to fallback agent only.
     Select the most appropriate agent.
     """
-    print(f'LLM Routing prompt: {prompt}')
+    #print(f'LLM Routing prompt: {prompt}')
     decision = router_llm.invoke(prompt)
     print(f'LLM Routing decision: {decision}')
     return {
         "selected_agent": decision.agent,
         "reasoning": decision.reasoning,
         "retry_count": 0,
-        "execution_status": "STARTED"
+        "execution_status": "STARTED",
+        "messages": state["messages"]
     }
 
 
@@ -58,7 +56,6 @@ def route_to_agent(state):
 
     routes = {
         "accounts": "accounts",
-        "services": "services",
         "fallback": "fallback"
     }
 
